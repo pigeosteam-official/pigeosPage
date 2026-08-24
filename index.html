@@ -1,0 +1,518 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Pigeospy — system dla gołębi</title>
+<style>
+
+  :root{
+    --stone:      #ddd6c4;
+    --stone-2:    #cec5ad;
+    --ink:        #221f19;
+    --ink-soft:   #55503f;
+    --paper:      #f4f1e6;
+    --teal:       #3c7b73;
+    --violet:     #7c5f96;
+    --mustard:    #d99a2b;
+    --mustard-dk: #b17f22;
+
+    --display: 'Archivo Black', 'Arial Black', 'Helvetica Neue', sans-serif;
+    --body: 'Inter', 'Helvetica Neue', Arial, sans-serif;
+    --mono: 'IBM Plex Mono', 'JetBrains Mono', 'Courier New', monospace;
+  }
+
+  *{ box-sizing: border-box; }
+  html{ scroll-behavior: smooth; }
+  body{
+    margin: 0;
+    background: var(--stone);
+    color: var(--ink);
+    font-family: var(--body);
+    -webkit-font-smoothing: antialiased;
+  }
+
+  @media (prefers-reduced-motion: reduce){
+    *{ animation-duration: 0.001s !important; animation-iteration-count: 1 !important; }
+  }
+
+  a{ color: inherit; }
+
+  .wrap{
+    max-width: 1080px;
+    margin: 0 auto;
+    padding: 0 28px;
+  }
+
+  /* ---------- NAV ---------- */
+  nav{
+    position: sticky;
+    top: 0;
+    z-index: 50;
+    background: var(--stone);
+    border-bottom: 2px solid var(--ink);
+  }
+  .nav-row{
+    display:flex;
+    align-items:center;
+    justify-content: space-between;
+    padding: 16px 0;
+  }
+  .wordmark{
+    font-family: var(--display);
+    font-size: 20px;
+    letter-spacing: -0.01em;
+    text-decoration:none;
+    display:flex;
+    align-items:baseline;
+    gap: 8px;
+  }
+  .wordmark .dot{ color: var(--mustard); }
+  .nav-links{
+    display:flex;
+    align-items:center;
+    gap: 22px;
+    font-family: var(--mono);
+    font-size: 13px;
+  }
+  .nav-links a{
+    text-decoration:none;
+    color: var(--ink-soft);
+    padding-bottom: 2px;
+    border-bottom: 1px solid transparent;
+  }
+  .nav-links a:hover{ color: var(--ink); border-color: var(--ink); }
+  .nav-cta{
+    background: var(--ink);
+    color: var(--paper) !important;
+    padding: 8px 14px;
+    border-radius: 3px;
+    font-weight: 600;
+  }
+  .nav-cta:hover{ background: var(--mustard-dk); border-color: transparent !important; }
+
+  /* ---------- HERO ---------- */
+  header.hero{
+    padding: 64px 0 40px;
+    position: relative;
+    overflow: hidden;
+  }
+  .hero-grid{
+    display: grid;
+    grid-template-columns: 1.1fr 0.9fr;
+    gap: 24px;
+    align-items: center;
+  }
+  .eyebrow{
+    font-family: var(--mono);
+    font-size: 12.5px;
+    text-transform: uppercase;
+    letter-spacing: 0.14em;
+    color: var(--teal);
+    margin: 0 0 14px;
+  }
+  h1{
+    font-family: var(--display);
+    font-size: clamp(40px, 6.4vw, 76px);
+    line-height: 0.96;
+    letter-spacing: -0.015em;
+    margin: 0 0 20px;
+  }
+  h1 em{
+    font-style: normal;
+    color: var(--paper);
+    background: var(--ink);
+    padding: 0 10px;
+    display: inline-block;
+  }
+  .lede{
+    font-size: 17px;
+    line-height: 1.6;
+    color: var(--ink-soft);
+    max-width: 46ch;
+    margin: 0 0 30px;
+  }
+  .lede code{
+    font-family: var(--mono);
+    background: var(--stone-2);
+    padding: 1px 6px;
+    border-radius: 3px;
+    font-size: 0.92em;
+  }
+
+  .hero-ctas{
+    display:flex;
+    gap: 14px;
+    flex-wrap: wrap;
+  }
+  .btn{
+    font-family: var(--mono);
+    font-size: 14px;
+    font-weight: 600;
+    text-decoration: none;
+    padding: 14px 22px;
+    border-radius: 4px;
+    display: inline-flex;
+    align-items: center;
+    gap: 10px;
+    border: 2px solid var(--ink);
+    transition: transform 0.12s ease, background 0.15s ease, color 0.15s ease;
+  }
+  .btn-primary{
+    background: var(--mustard);
+    color: var(--ink);
+  }
+  .btn-primary:hover{ background: var(--ink); color: var(--mustard); transform: translateY(-2px); }
+  .btn-ghost{
+    background: transparent;
+    color: var(--ink);
+  }
+  .btn-ghost:hover{ background: var(--ink); color: var(--stone); transform: translateY(-2px); }
+
+  /* pigeon illustration */
+  .pigeon-stage{
+    position: relative;
+    display:flex;
+    justify-content:center;
+  }
+  .ledge{
+    position:absolute;
+    bottom: 14px;
+    left: 50%;
+    transform: translateX(-50%);
+    width: 220px;
+    height: 6px;
+    background: var(--ink);
+  }
+  .pigeon{
+    width: min(300px, 80%);
+    height: auto;
+    position: relative;
+    z-index: 2;
+    animation: bob 3.4s ease-in-out infinite;
+    transform-origin: 60% 85%;
+  }
+  @keyframes bob{
+    0%, 100%{ transform: translateY(0) rotate(0deg); }
+    45%{ transform: translateY(-3px) rotate(-0.6deg); }
+    55%{ transform: translateY(1px) rotate(0.4deg); }
+  }
+
+  /* ---------- MARQUEE STRIP ---------- */
+  .strip{
+    background: var(--ink);
+    color: var(--stone);
+    padding: 10px 0;
+    overflow: hidden;
+    white-space: nowrap;
+    border-top: 2px solid var(--ink);
+    border-bottom: 2px solid var(--ink);
+  }
+  .strip-track{
+    display: inline-block;
+    font-family: var(--mono);
+    font-size: 13px;
+    letter-spacing: 0.04em;
+    animation: scroll 26s linear infinite;
+  }
+  .strip-track span{ margin: 0 22px; color: var(--stone-2); }
+  .strip-track span.hi{ color: var(--mustard); }
+  @keyframes scroll{
+    from{ transform: translateX(0); }
+    to{ transform: translateX(-50%); }
+  }
+
+  /* ---------- TERMINAL PREVIEW ---------- */
+  section.demo{ padding: 70px 0 20px; }
+  .section-head{ margin-bottom: 30px; }
+  .section-head .eyebrow{ margin-bottom: 8px; }
+  h2{
+    font-family: var(--display);
+    font-size: clamp(26px, 3.6vw, 38px);
+    margin: 0;
+    letter-spacing: -0.01em;
+  }
+
+  .term{
+    background: var(--ink);
+    border-radius: 6px;
+    overflow: hidden;
+    box-shadow: 8px 8px 0 var(--mustard);
+  }
+  .term-bar{
+    display:flex;
+    align-items:center;
+    gap: 8px;
+    padding: 10px 14px;
+    background: #171410;
+    font-family: var(--mono);
+    font-size: 11.5px;
+    color: var(--stone-2);
+  }
+  .term-bar .d{ width:9px; height:9px; border-radius:50%; background:#54503f; }
+  .term-body{
+    padding: 20px 22px 26px;
+    font-family: var(--mono);
+    font-size: 13.5px;
+    line-height: 1.9;
+    color: var(--stone-2);
+  }
+  .term-body .in::before{ content: "PigeoOS> "; color: var(--teal); }
+  .term-body .in{ color: var(--paper); }
+  .term-body .out{ color: var(--stone-2); padding-left: 0; }
+  .term-body .ascii{ white-space: pre; color: var(--mustard); }
+
+  /* ---------- COMMAND REFERENCE ---------- */
+  section.ref{ padding: 70px 0; }
+  .ref-groups{
+    display:grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 0;
+    border-top: 2px solid var(--ink);
+  }
+  .ref-group{
+    padding: 22px 20px 26px;
+    border-right: 2px solid var(--ink);
+    border-bottom: 2px solid var(--ink);
+  }
+  .ref-group:last-child{ border-right: none; }
+  .ref-group h3{
+    font-family: var(--mono);
+    font-size: 12px;
+    text-transform: uppercase;
+    letter-spacing: 0.1em;
+    color: var(--violet);
+    margin: 0 0 16px;
+  }
+  .ref-item{ margin-bottom: 14px; }
+  .ref-item:last-child{ margin-bottom: 0; }
+  .ref-item .cmd{
+    font-family: var(--mono);
+    font-weight: 600;
+    font-size: 13.5px;
+    color: var(--ink);
+    display:block;
+  }
+  .ref-item .desc{
+    font-size: 13px;
+    color: var(--ink-soft);
+    margin-top: 2px;
+  }
+
+  /* ---------- REQUIREMENTS ---------- */
+  section.reqs{ padding: 10px 0 70px; }
+  .reqs-row{
+    display:flex;
+    flex-wrap: wrap;
+    gap: 14px;
+  }
+  .req-pill{
+    font-family: var(--mono);
+    font-size: 12.5px;
+    border: 2px solid var(--ink);
+    border-radius: 999px;
+    padding: 8px 16px;
+    background: var(--paper);
+  }
+
+  /* ---------- DOWNLOAD CTA ---------- */
+  section.cta{
+    background: var(--ink);
+    color: var(--paper);
+    padding: 76px 0;
+  }
+  .cta-grid{
+    display:flex;
+    align-items:center;
+    justify-content: space-between;
+    gap: 30px;
+    flex-wrap: wrap;
+  }
+  .cta h2{ color: var(--paper); margin: 0 0 8px; }
+  .cta p{
+    color: var(--stone-2);
+    font-size: 15px;
+    margin: 0;
+    font-family: var(--mono);
+  }
+  .cta .btn-primary{ border-color: var(--mustard); }
+
+  /* ---------- FOOTER ---------- */
+  footer{
+    padding: 26px 0 40px;
+    font-family: var(--mono);
+    font-size: 12px;
+    color: var(--ink-soft);
+    display:flex;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 10px;
+  }
+  footer a{ text-decoration: none; border-bottom: 1px dotted var(--ink-soft); }
+  footer a:hover{ color: var(--ink); border-color: var(--ink); }
+
+  /* ---------- RESPONSIVE ---------- */
+  @media (max-width: 860px){
+    .hero-grid{ grid-template-columns: 1fr; }
+    .pigeon-stage{ order: -1; margin-bottom: 10px; }
+    .ref-groups{ grid-template-columns: 1fr; }
+    .ref-group{ border-right: none; }
+  }
+
+  :focus-visible{ outline: 3px solid var(--teal); outline-offset: 2px; }
+
+</style>
+</head>
+<body>
+
+<nav>
+  <div class="wrap nav-row">
+    <a href="#top" class="wordmark">PIGEOSPY<span class="dot">.</span></a>
+    <div class="nav-links">
+      <a href="#demo">podgląd</a>
+      <a href="#ref">komendy</a>
+      <a href="https://www.dropbox.com/scl/fi/ab1s889a2hlu77pdaktk5/Pigeospy.zip?rlkey=pp40bss0yn3oh91epyzovz2jx&st=lw7v3pv7&dl=0" class="nav-cta">pobierz .zip</a>
+    </div>
+  </div>
+</nav>
+
+<header class="hero" id="top">
+  <div class="wrap hero-grid">
+    <div>
+      <p class="eyebrow">Python · pseudo-system operacyjny</p>
+      <h1>System<br>dla <em>gołębi.</em></h1>
+      <p class="lede">
+        Pigeospy to terminalowy pseudo-OS napisany w Pythonie. Logujesz się,
+        wpisujesz komendy typu <code>feed</code>, <code>bird</code> albo
+        <code>PigeoFetch</code>, a on odpowiada jak prawdziwy system —
+        tylko że zarządza gołębiami, nie procesami.
+      </p>
+      <div class="hero-ctas">
+        <a href="https://www.dropbox.com/scl/fi/ab1s889a2hlu77pdaktk5/Pigeospy.zip?rlkey=pp40bss0yn3oh91epyzovz2jx&st=lw7v3pv7&dl=0" class="btn btn-primary">↓ pobierz Pigeospy.zip</a>
+        <a href="#ref" class="btn btn-ghost">zobacz komendy</a>
+      </div>
+    </div>
+
+    <div class="pigeon-stage">
+      <div class="ledge"></div>
+      <svg class="pigeon" viewBox="0 0 300 260" xmlns="http://www.w3.org/2000/svg" aria-label="Ilustracja gołębia" role="img">
+        <defs>
+          <linearGradient id="neck" x1="0" y1="0" x2="1" y2="1">
+            <stop offset="0%" stop-color="#3c7b73"/>
+            <stop offset="100%" stop-color="#7c5f96"/>
+          </linearGradient>
+        </defs>
+        <path d="M55 165 L15 190 L15 150 L55 150 Z" fill="#221f19"/>
+        <ellipse cx="150" cy="150" rx="95" ry="70" fill="#f4f1e6" stroke="#221f19" stroke-width="6"/>
+        <path d="M90 110 C 130 100, 205 110, 225 165 C 190 175, 130 175, 90 150 Z" fill="#ddd6c4" stroke="#221f19" stroke-width="5"/>
+        <circle cx="222" cy="95" r="46" fill="url(#neck)" stroke="#221f19" stroke-width="6"/>
+        <circle cx="236" cy="86" r="6" fill="#221f19"/>
+        <path d="M262 98 L288 92 L262 82 Z" fill="#d99a2b" stroke="#221f19" stroke-width="4" stroke-linejoin="round"/>
+        <line x1="150" y1="216" x2="150" y2="244" stroke="#d99a2b" stroke-width="7" stroke-linecap="round"/>
+        <path d="M150 244 L136 254 M150 244 L150 258 M150 244 L164 254" stroke="#d99a2b" stroke-width="6" stroke-linecap="round"/>
+      </svg>
+    </div>
+  </div>
+</header>
+
+<div class="strip" aria-hidden="true">
+  <div class="strip-track">
+    <span class="hi">hi</span><span>bird</span><span>feed</span><span>roll</span><span>whoami</span><span>time</span><span>pwd</span><span>ls</span><span>PigeoFetch</span><span>play music</span><span>stop</span><span>exit</span>
+    <span class="hi">hi</span><span>bird</span><span>feed</span><span>roll</span><span>whoami</span><span>time</span><span>pwd</span><span>ls</span><span>PigeoFetch</span><span>play music</span><span>stop</span><span>exit</span>
+  </div>
+</div>
+
+<section class="demo" id="demo">
+  <div class="wrap">
+    <div class="section-head">
+      <p class="eyebrow">Podgląd sesji</p>
+      <h2>Tak to wygląda w terminalu</h2>
+    </div>
+    <div class="term">
+      <div class="term-bar">
+        <span class="d"></span><span class="d"></span><span class="d"></span>
+        <span style="margin-left:6px;">pigeospy.py</span>
+      </div>
+      <div class="term-body">
+        <div class="in">hi</div>
+        <div class="out">Siemanko!</div>
+        <div class="in">feed</div>
+        <div class="out">Om-nom-nom! 🍞</div>
+        <div class="in">whoami</div>
+        <div class="out">jestes glownym pigeonkiem, admin Ty!</div>
+        <div class="in">PigeoFetch</div>
+        <div class="out ascii"> __
+(o )&gt;
+///</div>
+        <div class="out">pigeos - system dla ptaków, przez Pigeodev</div>
+        <div class="out">wersja: 1.0.0</div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="ref" id="ref">
+  <div class="wrap">
+    <div class="section-head">
+      <p class="eyebrow">Referencja</p>
+      <h2>Wszystkie komendy</h2>
+    </div>
+    <div class="ref-groups">
+      <div class="ref-group">
+        <h3>Interakcja z ptakiem</h3>
+        <div class="ref-item"><span class="cmd">hi</span><span class="desc">przywitanie z systemem</span></div>
+        <div class="ref-item"><span class="cmd">bird</span><span class="desc">pokazuje gołębia</span></div>
+        <div class="ref-item"><span class="cmd">feed</span><span class="desc">karmi gołębia</span></div>
+        <div class="ref-item"><span class="cmd">roll</span><span class="desc">losuje liczbę od 1 do 6</span></div>
+      </div>
+      <div class="ref-group">
+        <h3>System</h3>
+        <div class="ref-item"><span class="cmd">whoami</span><span class="desc">kto jest zalogowany</span></div>
+        <div class="ref-item"><span class="cmd">time</span><span class="desc">aktualny czas</span></div>
+        <div class="ref-item"><span class="cmd">pwd</span><span class="desc">sarkastyczna ścieżka</span></div>
+        <div class="ref-item"><span class="cmd">ls</span><span class="desc">pliki w katalogu</span></div>
+        <div class="ref-item"><span class="cmd">clear</span><span class="desc">czyści ekran</span></div>
+        <div class="ref-item"><span class="cmd">PigeoFetch</span><span class="desc">informacje o systemie</span></div>
+        <div class="ref-item"><span class="cmd">help</span><span class="desc">lista komend</span></div>
+        <div class="ref-item"><span class="cmd">exit</span><span class="desc">zamyka system</span></div>
+      </div>
+      <div class="ref-group">
+        <h3>Multimedia</h3>
+        <div class="ref-item"><span class="cmd">play music</span><span class="desc">odtwarza muzyka.mp3</span></div>
+        <div class="ref-item"><span class="cmd">stop</span><span class="desc">zatrzymuje odtwarzanie</span></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="reqs">
+  <div class="wrap">
+    <div class="reqs-row">
+      <span class="req-pill">Python 3.x</span>
+      <span class="req-pill">muzyka.mp3 w katalogu projektu</span>
+      <span class="req-pill">Linux/macOS → mpg123 lub vlc</span>
+      <span class="req-pill">Windows → domyślny odtwarzacz</span>
+      <span class="req-pill">Licencja MIT</span>
+    </div>
+  </div>
+</section>
+
+<section class="cta">
+  <div class="wrap cta-grid">
+    <div>
+      <h2>Gotowy na PigeoOS?</h2>
+      <p>Pigeospy.zip — pigeospy.py, muzyka.mp3, readme.md, license.txt</p>
+    </div>
+    <a href="https://www.dropbox.com/scl/fi/ab1s889a2hlu77pdaktk5/Pigeospy.zip?rlkey=pp40bss0yn3oh91epyzovz2jx&st=lw7v3pv7&dl=0" class="btn btn-primary">↓ pobierz archiwum</a>
+  </div>
+</section>
+
+<footer>
+  <div class="wrap" style="display:flex; justify-content:space-between; flex-wrap:wrap; gap:10px;">
+    <span>Pigeospy v1.0.0 — Pigeo-Studio / PigeoDev</span>
+    <span>Licencja MIT — zachowaj informację o autorze przy redystrybucji</span>
+  </div>
+</footer>
+
+</body>
+</html>
